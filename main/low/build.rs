@@ -90,6 +90,10 @@ mod codegen {
                     || name == "REAPER_PLUGIN_VERSION"
                     // Signed because ReaperGetPitchShiftAPI parameter is signed.
                     || name == "REAPER_PITCHSHIFT_API_VER"
+                    // Signed because thread priorities can be negative.
+                    || name.starts_with("THREAD_PRIORITY_")
+                    // Signed because thread base priorities can be negative.
+                    || name.starts_with("THREAD_BASE_PRIORITY_")
                 {
                     return Some(IntKind::I32);
                 }
