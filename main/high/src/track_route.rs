@@ -1,10 +1,10 @@
-use crate::{Pan, Reaper, Track};
+use crate::{Pan, Reaper, ReaperError, Track};
 
 use crate::error::ReaperResult;
 use TrackSendDirection::*;
 use reaper_medium::{
-    AutomationMode, EditMode, MediaTrack, ReaperFunctionError, ReaperString, ReaperVolumeValue,
-    TrackSendAttributeKey, TrackSendCategory, TrackSendDirection, TrackSendRef, VolumeAndPan,
+    AutomationMode, EditMode, MediaTrack, ReaperString, ReaperVolumeValue, TrackSendAttributeKey,
+    TrackSendCategory, TrackSendDirection, TrackSendRef, VolumeAndPan,
 };
 use std::fmt;
 
@@ -30,7 +30,10 @@ impl TrackRoute {
     }
 
     pub fn is_available(&self) -> bool {
-        self.index_is_in_range()
+        if !self.track.is_available() {
+            return false;
+        }
+        self.index_is_in_range_internal()
     }
 
     pub fn track(&self) -> &Track {
@@ -38,6 +41,7 @@ impl TrackRoute {
     }
 
     pub fn partner(&self) -> Option<TrackRoutePartner> {
+        self.load_and_check_if_necessary_or_err().ok()?;
         let partner = match self.direction {
             Receive => {
                 let partner_track = get_partner_track(&self.track, self.direction, self.index)?;
@@ -80,6 +84,7 @@ impl TrackRoute {
     }
 
     pub fn volume(&self) -> ReaperResult<ReaperVolumeValue> {
+        self.load_and_check_if_necessary_or_err()?;
         Ok(self.vol_pan()?.volume)
     }
 
@@ -101,19 +106,17 @@ impl TrackRoute {
         Ok(vol_pan)
     }
 
-    pub fn set_volume(
-        &self,
-        volume: ReaperVolumeValue,
-        edit_mode: EditMode,
-    ) -> Result<(), ReaperFunctionError> {
+    pub fn set_volume(&self, volume: ReaperVolumeValue, edit_mode: EditMode) -> ReaperResult<()> {
+        self.load_and_check_if_necessary_or_err()?;
         unsafe {
             Reaper::get().medium_reaper().set_track_send_ui_vol(
                 self.track().raw_unchecked(),
                 self.send_ref(),
                 volume,
                 edit_mode,
-            )
+            )?;
         }
+        Ok(())
     }
 
     fn category_with_index(&self) -> (TrackSendCategory, u32) {
@@ -138,6 +141,9 @@ impl TrackRoute {
     }
 
     pub fn name(&self) -> ReaperString {
+        if self.load_and_check_if_necessary_or_err().is_err() {
+            return ReaperString::default();
+        }
         const BUFFER_SIZE: u32 = 256;
         match self.direction {
             Send => unsafe {
@@ -156,10 +162,12 @@ impl TrackRoute {
     }
 
     pub fn pan(&self) -> ReaperResult<Pan> {
+        self.load_and_check_if_necessary_or_err()?;
         Ok(Pan::from_reaper_value(self.vol_pan()?.pan))
     }
 
     pub fn set_pan(&self, pan: Pan, edit_mode: EditMode) -> ReaperResult<()> {
+        self.load_and_check_if_necessary_or_err()?;
         unsafe {
             Reaper::get().medium_reaper().set_track_send_ui_pan(
                 self.track().raw_unchecked(),
@@ -172,6 +180,7 @@ impl TrackRoute {
     }
 
     pub fn is_muted(&self) -> ReaperResult<bool> {
+        self.load_and_check_if_necessary_or_err()?;
         let res = match self.direction {
             Send => unsafe {
                 Reaper::get()
@@ -188,10 +197,12 @@ impl TrackRoute {
     }
 
     pub fn mute(&self) -> ReaperResult<()> {
+        self.load_and_check_if_necessary_or_err()?;
         self.set_muted(true)
     }
 
     pub fn unmute(&self) -> ReaperResult<()> {
+        self.load_and_check_if_necessary_or_err()?;
         self.set_muted(false)
     }
 
@@ -207,43 +218,59 @@ impl TrackRoute {
     }
 
     pub fn is_mono(&self) -> bool {
+        if self.load_and_check_if_necessary_or_err().is_err() {
+            return false;
+        }
         self.prop_is_enabled(TrackSendAttributeKey::Mono)
     }
 
     pub fn set_mono(&self, mono: bool) -> ReaperResult<()> {
+        self.load_and_check_if_necessary_or_err()?;
         self.set_prop_enabled(TrackSendAttributeKey::Mono, mono)
     }
 
     pub fn phase_is_inverted(&self) -> bool {
+        if self.load_and_check_if_necessary_or_err().is_err() {
+            return false;
+        }
         self.prop_is_enabled(TrackSendAttributeKey::Phase)
     }
 
     pub fn set_phase_inverted(&self, inverted: bool) -> ReaperResult<()> {
+        self.load_and_check_if_necessary_or_err()?;
         self.set_prop_enabled(TrackSendAttributeKey::Phase, inverted)
     }
 
     pub fn set_raw_midi_flags(&self, flags: u32) -> ReaperResult<()> {
+        self.load_and_check_if_necessary_or_err()?;
         self.set_prop_numeric_value(TrackSendAttributeKey::MidiFlags, flags as _)
     }
 
     pub fn set_raw_src_channel(&self, raw_src_channel: i32) -> ReaperResult<()> {
+        self.load_and_check_if_necessary_or_err()?;
         self.set_prop_numeric_value(TrackSendAttributeKey::SrcChan, raw_src_channel as _)
     }
 
     pub fn set_raw_dst_channel(&self, raw_dst_channel: u32) -> ReaperResult<()> {
+        self.load_and_check_if_necessary_or_err()?;
         self.set_prop_numeric_value(TrackSendAttributeKey::DstChan, raw_dst_channel as _)
     }
 
     pub fn set_automation_mode(&self, mode: AutomationMode) -> ReaperResult<()> {
+        self.load_and_check_if_necessary_or_err()?;
         self.set_prop_numeric_value(TrackSendAttributeKey::AutoMode, mode.to_raw() as _)
     }
 
     pub fn automation_mode(&self) -> AutomationMode {
+        if self.load_and_check_if_necessary_or_err().is_err() {
+            return AutomationMode::TrimRead;
+        }
         let raw_mode = self.prop_numeric_value(TrackSendAttributeKey::AutoMode) as i32;
         AutomationMode::from_raw(raw_mode)
     }
 
     fn set_prop_enabled(&self, key: TrackSendAttributeKey, enabled: bool) -> ReaperResult<()> {
+        self.load_and_check_if_necessary_or_err()?;
         self.set_prop_numeric_value(key, if enabled { 1.0 } else { 0.0 })
     }
 
@@ -277,21 +304,30 @@ impl TrackRoute {
         }
     }
 
-    pub fn delete(&self) -> Result<(), ReaperFunctionError> {
+    pub fn delete(&self) -> ReaperResult<()> {
+        if self.load_and_check_if_necessary_or_err().is_err() {
+            return Ok(());
+        }
         let (category, index) = self.category_with_index();
         unsafe {
             Reaper::get().medium_reaper().remove_track_send(
                 self.track().raw_unchecked(),
                 category,
                 index,
-            )
+            )?;
         }
+        Ok(())
     }
 
-    fn index_is_in_range(&self) -> bool {
-        if !self.track.is_available() {
-            return false;
+    fn load_and_check_if_necessary_or_err(&self) -> ReaperResult<()> {
+        self.track.load_and_check_if_necessary_or_err()?;
+        if !self.index_is_in_range_internal() {
+            return Err(ReaperError::new("track route index out of range"));
         }
+        Ok(())
+    }
+
+    fn index_is_in_range_internal(&self) -> bool {
         let count = match self.direction {
             Receive => self.track.receive_count(),
             Send => self.track.send_count(),
@@ -306,11 +342,7 @@ impl fmt::Display for TrackRoute {
     }
 }
 
-pub(super) fn get_partner_track(
-    track: &Track,
-    direction: TrackSendDirection,
-    index: u32,
-) -> Option<Track> {
+fn get_partner_track(track: &Track, direction: TrackSendDirection, index: u32) -> Option<Track> {
     let raw = get_partner_track_raw(track, direction, index)?;
     let track = Track::new(raw, Some(track.project().raw()));
     Some(track)
