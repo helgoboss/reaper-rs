@@ -338,7 +338,7 @@ impl TrackRoute {
 
 impl fmt::Display for TrackRoute {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.name().to_str())
+        write!(f, "{}", self.name())
     }
 }
 

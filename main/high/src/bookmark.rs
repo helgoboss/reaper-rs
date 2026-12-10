@@ -32,7 +32,7 @@ impl IndexBasedBookmark {
     }
 
     pub fn name(&self) -> String {
-        self.with_full_info(|res| res.name.to_str().to_owned())
+        self.with_full_info(|res| res.name.to_string_lossy().to_string())
     }
 
     pub fn with_full_info<R>(&self, use_result: impl FnOnce(EnumProjectMarkers3Result) -> R) -> R {

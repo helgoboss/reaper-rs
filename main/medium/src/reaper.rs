@@ -299,6 +299,8 @@ where
                     file_path: None,
                 });
             }
+            // We use into_string, which panics in case the path is not proper UTF-8.
+            // to_string_lossy would lead to an invalid file name, hiding the actual error.
             let owned_string = reaper_string.into_string();
             let res = EnumProjectsResult {
                 project,
@@ -3715,11 +3717,11 @@ where
     where
         UsageScope: AnyThread,
     {
-        // TODO-high I think we should either insist on the path being UTF-8 and return an Utf8Path (separate crate)
-        //  or not interpret the path as UTF-8 and return Path. At the moment, it's something inbetween.
         let ptr = self.low.get_ini_file();
         let reaper_str =
             unsafe { create_passing_c_str(ptr).expect("should always return ini path") };
+        // We use to_str, which panics in case the path is not proper UTF-8.
+        // to_string_lossy would lead to an invalid path, hiding the actual error.
         let path = Utf8Path::new(reaper_str.to_str());
         use_ini_file(path)
     }
@@ -6342,6 +6344,8 @@ where
                 self.low
                     .GetProjectPathEx(project.to_raw(), buffer, max_size)
             });
+            // We use into_string, which panics in case the path is not proper UTF-8.
+            // to_string_lossy would lead to an invalid file name, hiding the actual error.
             let owned_string = reaper_string.into_string();
             Utf8PathBuf::from(owned_string)
         }
@@ -8423,6 +8427,8 @@ where
         let ptr = self.low.GetResourcePath();
         let reaper_str =
             unsafe { create_passing_c_str(ptr).expect("should always return resource path") };
+        // We use to_str, which panics in case the path is not proper UTF-8.
+        // to_string_lossy would lead to an invalid path, hiding the actual error.
         let path = Utf8Path::new(reaper_str.to_str());
         use_resource_path(path)
     }
@@ -9384,6 +9390,8 @@ where
                 command_id: CommandId::new(command_id as _),
                 toolbar_flags: toolbar_flags as u32,
                 label,
+                // We use to_str, which panics in case the path is not proper UTF-8.
+                // to_string_lossy would lead to an invalid path, hiding the actual error.
                 icon_file_name: if icon_file_name.to_str().is_empty() {
                     None
                 } else {

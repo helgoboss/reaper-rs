@@ -193,17 +193,6 @@ impl ReaperString {
         self
     }
 
-    /// Converts this value to a Rust string slice.
-    ///
-    /// # Panics
-    ///
-    /// This function panics if the string is not properly UTF-8 encoded.
-    pub fn to_str(&self) -> &str {
-        self.0
-            .to_str()
-            .expect("REAPER string should be UTF-8 encoded")
-    }
-
     /// Consumes this value and converts it to an owned Rust string.
     ///
     /// # Panics
@@ -284,6 +273,11 @@ impl ReaperStr {
         &self.0
     }
 
+    /// Returns `true` if the string has a size of 0.
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     /// Converts this value to a Rust string slice.
     ///
     /// # Panics
@@ -294,12 +288,23 @@ impl ReaperStr {
             .to_str()
             .expect("REAPER string should be UTF-8 encoded")
     }
+
+    /// Like [`Self::to_str`] but guaranteed to not panic. Same behavior as [`CStr::to_string_lossy`].
+    ///
+    /// There are few edge cases where REAPER can't 100% guarantee that a returned string
+    /// is actually UTF-8 encoded. For example, even though REAPER itself prevents non-UTF8
+    /// track names when renaming a track via GUI, it currently doesn't protect against invalid
+    /// UTF-8 when using `GetSetMediaTrackInfo_String`, for example. In such cases, using this
+    /// function might be preferable.
+    pub fn to_string_lossy(&self) -> Cow<'_, str> {
+        self.0.to_string_lossy()
+    }
 }
 
 // With this we can just write `to_string()` on a borrowed REAPER string as we are used to in Rust.
 impl fmt::Display for ReaperStr {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(self.to_str())
+        f.write_str(&self.to_string_lossy())
     }
 }
 

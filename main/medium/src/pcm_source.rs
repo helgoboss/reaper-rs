@@ -334,6 +334,8 @@ impl BorrowedPcmSource {
     /// empty path to `None`.
     pub fn get_file_name<R>(&self, use_file: impl FnOnce(Option<&Utf8Path>) -> R) -> R {
         let file_name = unsafe { self.get_file_name_unchecked() };
+        // We use to_str, which panics in case the path is not proper UTF-8.
+        // to_string_lossy would lead to an invalid path, hiding the actual error.
         let path = file_name.map(|n| Utf8Path::new(n.to_str()));
         use_file(path)
     }
@@ -349,6 +351,8 @@ impl BorrowedPcmSource {
     pub unsafe fn get_file_name_unchecked(&self) -> Option<&ReaperStr> {
         let ptr = self.0.GetFileName();
         let file_name = unsafe { create_passing_c_str(ptr) };
+        // We use to_str, which panics in case the path is not proper UTF-8.
+        // to_string_lossy would lead to an invalid path, hiding the actual error.
         file_name.filter(|s| !s.to_str().is_empty())
     }
 
@@ -922,6 +926,8 @@ impl<S: CustomPcmSource> reaper_low::PCM_source for PcmSourceAdapter<S> {
 
     fn SetFileName(&mut self, newfn: *const c_char) -> bool {
         let new_file_name = if let Some(reaper_str) = unsafe { create_passing_c_str(newfn) } {
+            // We use to_str, which panics in case the path is not proper UTF-8.
+            // to_string_lossy would lead to an invalid path, hiding the actual error.
             let s = reaper_str.to_str();
             Some(Utf8Path::new(s))
         } else {
