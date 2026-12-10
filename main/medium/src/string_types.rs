@@ -289,7 +289,7 @@ impl ReaperStr {
             .expect("REAPER string should be UTF-8 encoded")
     }
 
-    /// Like [`Self::to_str`] but guaranteed to not panic. Same behavior as [`CStr::to_string_lossy`].
+    /// Like [`Self::to_str`] but guaranteed to not panic.
     ///
     /// There are few edge cases where REAPER can't 100% guarantee that a returned string
     /// is actually UTF-8 encoded. For example, even though REAPER itself prevents non-UTF8

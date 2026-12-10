@@ -57,13 +57,13 @@ pub unsafe fn bootstrap_extension_plugin(
 
 /// Returns whether the shared library module is still attached. If this was an executable,
 /// it would be analogous to still being inside the main function
-/// (see https://github.com/rust-lang/rust/issues/110708).
+/// (see <https://github.com/rust-lang/rust/issues/110708>).
 ///
 /// If this returns `false`, no code should call [`std::thread::current`] anymore, because it will
 /// panic, at least on Windows. This can have severe consequences because code that is executed
 /// when this returns `false` is usually destructor code. And panicking in a destructor will abort
 /// the application. This leads to a crash. This caused regular crashes on REAPER exit:
-/// (https://github.com/helgoboss/helgobox/issues/1423)
+/// (<https://github.com/helgoboss/helgobox/issues/1423>)
 pub fn module_is_attached() -> bool {
     MODULE_IS_ATTACHED.load(Ordering::Relaxed)
 }
