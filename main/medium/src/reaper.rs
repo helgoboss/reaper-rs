@@ -1949,7 +1949,7 @@ where
             self.require_main_thread();
             let ptr = self.get_set_media_track_info(track, TrackAttributeKey::Pan, null_mut());
             let pan = deref_as::<f64>(ptr).expect("I_PAN pointer is null");
-            ReaperPanValue::new_panic(pan)
+            ReaperPanValue::new_clamped(pan)
         }
     }
 
@@ -1969,7 +1969,7 @@ where
             self.require_main_thread();
             let ptr = self.get_set_media_track_info(track, TrackAttributeKey::DualPanL, null_mut());
             let pan = deref_as::<f64>(ptr).expect("D_DUALPANL pointer is null");
-            ReaperPanValue::new_panic(pan)
+            ReaperPanValue::new_clamped(pan)
         }
     }
 
@@ -1989,7 +1989,7 @@ where
             self.require_main_thread();
             let ptr = self.get_set_media_track_info(track, TrackAttributeKey::DualPanR, null_mut());
             let pan = deref_as::<f64>(ptr).expect("D_DUALPANR pointer is null");
-            ReaperPanValue::new_panic(pan)
+            ReaperPanValue::new_clamped(pan)
         }
     }
 
@@ -7047,7 +7047,7 @@ where
             }
             Ok(VolumeAndPan {
                 volume: ReaperVolumeValue::new_clamped(volume.assume_init()),
-                pan: ReaperPanValue::new_panic(pan.assume_init()),
+                pan: ReaperPanValue::new_clamped(pan.assume_init()),
             })
         }
     }
@@ -7254,7 +7254,7 @@ where
                 value_change.is_relative(),
                 gang_behavior == GangBehavior::AllowGang,
             );
-            ReaperPanValue::new_panic(raw)
+            ReaperPanValue::new_clamped(raw)
         }
     }
 
@@ -7287,7 +7287,7 @@ where
                 progress.to_raw(),
                 flags.bits() as _,
             );
-            ReaperPanValue::new_panic(raw)
+            ReaperPanValue::new_clamped(raw)
         }
     }
 
@@ -8361,7 +8361,7 @@ where
                 value_change.value(),
                 value_change.is_relative(),
             );
-            ReaperPanValue::new_panic(raw)
+            ReaperPanValue::new_clamped(raw)
         }
     }
 
@@ -8563,7 +8563,7 @@ where
             }
             Ok(VolumeAndPan {
                 volume: ReaperVolumeValue::new_clamped(volume.assume_init()),
-                pan: ReaperPanValue::new_panic(pan.assume_init()),
+                pan: ReaperPanValue::new_clamped(pan.assume_init()),
             })
         }
     }
@@ -8603,8 +8603,8 @@ where
                 ));
             }
             Ok(VolumeAndPan {
-                volume: ReaperVolumeValue::new_panic(volume.assume_init()),
-                pan: ReaperPanValue::new_panic(pan.assume_init()),
+                volume: ReaperVolumeValue::new_clamped(volume.assume_init()),
+                pan: ReaperPanValue::new_clamped(pan.assume_init()),
             })
         }
     }
@@ -9412,7 +9412,7 @@ where
     {
         self.require_main_thread();
         let raw_pan = unsafe { self.low.parsepanstr(pan_string.into().as_ptr()) };
-        ReaperPanValue::new_panic(raw_pan)
+        ReaperPanValue::new_clamped(raw_pan)
     }
 
     /// Formats the given pan value.
