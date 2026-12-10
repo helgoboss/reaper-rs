@@ -107,6 +107,14 @@ impl LinearVolumeValue {
 
     nutype_additions!(f64);
 
+    /// Constructs a new value of this type, fixing the value if it's invalid.
+    pub fn new_clamped(raw_value: f64) -> Self {
+        if raw_value < Self::MIN.get() {
+            return Self::MIN;
+        }
+        unsafe { Self::new_unchecked(raw_value) }
+    }
+
     /// Efficient conversion to a dB value with -150 dB minimum, pretty much as done in WDL's `db2val.h`.
     ///
     /// Doesn't call the REAPER API.

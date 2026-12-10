@@ -66,7 +66,7 @@ impl OwnedPreviewRegister {
     }
 
     pub fn volume(&self) -> ReaperVolumeValue {
-        ReaperVolumeValue::new_panic(self.register.volume)
+        ReaperVolumeValue::new_clamped(self.register.volume)
     }
 
     pub fn set_volume(&mut self, volume: ReaperVolumeValue) {

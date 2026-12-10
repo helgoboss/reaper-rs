@@ -1163,7 +1163,7 @@ where
             self.require_main_thread();
             let ptr = self.get_set_media_item_info(item, ItemAttributeKey::Vol, null_mut());
             let raw = deref_as::<f64>(ptr).expect("D_VOL pointer is null");
-            ReaperVolumeValue::new_panic(raw)
+            ReaperVolumeValue::new_clamped(raw)
         }
     }
 
@@ -6027,7 +6027,7 @@ where
         unsafe {
             self.require_main_thread();
             let result = self.low.Track_GetPeakInfo(track.as_ptr(), channel as _);
-            ReaperVolumeValue::new_panic(result)
+            ReaperVolumeValue::new_clamped(result)
         }
     }
 
@@ -7046,7 +7046,7 @@ where
                 ));
             }
             Ok(VolumeAndPan {
-                volume: ReaperVolumeValue::new_panic(volume.assume_init()),
+                volume: ReaperVolumeValue::new_clamped(volume.assume_init()),
                 pan: ReaperPanValue::new_panic(pan.assume_init()),
             })
         }
@@ -7170,7 +7170,7 @@ where
                 value_change.is_relative(),
                 gang_behavior == GangBehavior::AllowGang,
             );
-            ReaperVolumeValue::new_panic(raw)
+            ReaperVolumeValue::new_clamped(raw)
         }
     }
 
@@ -7204,7 +7204,7 @@ where
                 progress.to_raw(),
                 flags.bits() as _,
             );
-            ReaperVolumeValue::new_panic(raw)
+            ReaperVolumeValue::new_clamped(raw)
         }
     }
 
@@ -8330,7 +8330,7 @@ where
                 value_change.value(),
                 value_change.is_relative(),
             );
-            ReaperVolumeValue::new_panic(raw)
+            ReaperVolumeValue::new_clamped(raw)
         }
     }
 
@@ -8562,7 +8562,7 @@ where
                 ));
             }
             Ok(VolumeAndPan {
-                volume: ReaperVolumeValue::new_panic(volume.assume_init()),
+                volume: ReaperVolumeValue::new_clamped(volume.assume_init()),
                 pan: ReaperPanValue::new_panic(pan.assume_init()),
             })
         }

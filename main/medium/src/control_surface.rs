@@ -759,7 +759,7 @@ impl reaper_low::IReaperControlSurface for ControlSurfaceAdapter {
     fn SetSurfaceVolume(&self, trackid: *mut raw::MediaTrack, volume: f64) {
         self.delegate.set_surface_volume(SetSurfaceVolumeArgs {
             track: require_media_track_panic(trackid),
-            volume: ReaperVolumeValue::new_panic(volume),
+            volume: ReaperVolumeValue::new_clamped(volume),
         })
     }
 

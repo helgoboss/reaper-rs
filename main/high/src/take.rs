@@ -125,7 +125,7 @@ impl Take {
                 .medium_reaper
                 .get_media_item_take_info_value(self.raw, TakeAttributeKey::Vol)
         };
-        ReaperVolumeValue::new_panic(val)
+        ReaperVolumeValue::new_clamped(val)
     }
 
     pub fn set_volume(&self, volume: ReaperVolumeValue) -> Result<(), ReaperFunctionError> {
